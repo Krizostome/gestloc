@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:;">
+<title>GestiLoc — Gestion Locative</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3ef; --surface: #ffffff; --surface2: #f0ede8; --border: #e2ddd6;
+  --text: #1a1714; --text2: #6b6560; --text3: #a09890;
+  --accent: #2d5a3d; --accent-light: #e8f2eb; --accent-text: #1e3d2a;
+  --warn: #92400e; --warn-light: #fef3c7; --danger: #991b1b; --danger-light: #fee2e2;
+  --success: #166534; --success-light: #dcfce7;
+  --radius: 10px; --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+.shell { display: flex; min-height: 100vh; }
+.sidebar { width: 220px; background: var(--text); flex-shrink: 0; display: flex; flex-direction: column; padding: 0; position: sticky; top: 0; height: 100vh; }
+.sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-logo .logo-name { font-size: 18px; font-weight: 500; color: #fff; letter-spacing: -0.3px; }
+.sidebar-logo .logo-sub { font-size: 11px; color: rgba(255,255,255,0.35); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+.nav { padding: 16px 12px; flex: 1; }
+.nav-item { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,0.5); font-size: 13.5px; font-weight: 400; transition: all .15s; margin-bottom: 2px; border: none; background: none; width: 100%; text-align: left; }
+.nav-item:hover { background: rgba(255,255,255,0.06); color: rgba(255,255,255,0.85); }
+.nav-item.active { background: rgba(255,255,255,0.12); color: #fff; font-weight: 500; }
+.nav-icon { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+.nav-item.active .nav-icon { opacity: 1; }
+.sidebar-bottom { padding: 16px 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+.sidebar-stat { padding: 12px 14px; background: rgba(255,255,255,0.06); border-radius: 8px; margin-bottom: 8px; }
+.sidebar-stat .s-label { font-size: 10px; color: rgba(255,255,255,0.35); text-transform: uppercase; letter-spacing: .06em; }
+.sidebar-stat .s-val { font-size: 20px; font-weight: 500; color: #fff; margin-top: 1px; font-family: 'DM Mono', monospace; }
+.main { flex: 1; padding: 32px 36px; overflow-x: hidden; }
+.page { display: none; }
+.page.active { display: block; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+.page-title { font-size: 22px; font-weight: 500; letter-spacing: -0.3px; }
+.page-sub { font-size: 13px; color: var(--text2); margin-top: 3px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 400; cursor: pointer; transition: all .15s; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; }
+.btn:hover { background: var(--surface2); }
+.btn-primary { background: var(--accent); color: #fff; border-color: transparent; }
+.btn-primary:hover { background: #245030; }
+.btn-sm { padding: 5px 11px; font-size: 12px; }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-ghost:hover { background: var(--surface2); }
+.btn-danger { color: var(--danger); border-color: #fca5a5; background: var(--danger-light); }
+.btn-danger:hover { background: #fecaca; }
+.btn-success { color: var(--success); border-color: #86efac; background: var(--success-light); }
+.btn-success:hover { background: #bbf7d0; }
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 18px 20px; }
+.stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-bottom: 6px; }
+.stat-val { font-size: 26px; font-weight: 500; font-family: 'DM Mono', monospace; letter-spacing: -0.5px; }
+.stat-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+.stat-bar { height: 4px; background: var(--border); border-radius: 2px; margin-top: 10px; overflow: hidden; }
+.stat-bar-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .4s; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 20px; }
+.card-header { padding: 14px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 13.5px; font-weight: 500; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 500; color: var(--text3); text-transform: uppercase; letter-spacing: .06em; background: var(--surface2); border-bottom: 1px solid var(--border); }
+td { padding: 12px 16px; font-size: 13.5px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: #faf9f7; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 500; }
+.badge-ok { background: var(--success-light); color: var(--success); }
+.badge-warn { background: var(--warn-light); color: var(--warn); }
+.badge-err { background: var(--danger-light); color: var(--danger); }
+.badge-neutral { background: var(--surface2); color: var(--text2); }
+.badge-info { background: #e0f2fe; color: #075985; }
+.dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.dot-ok { background: #16a34a; } .dot-warn { background: #d97706; } .dot-err { background: #dc2626; } .dot-neutral { background: #9ca3af; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent-light); display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 500; color: var(--accent-text); flex-shrink: 0; font-family: 'DM Mono', monospace; }
+.avatar-lg { width: 40px; height: 40px; font-size: 13px; }
+.house-grid { display: grid; gap: 16px; }
+.house-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; }
+.house-top { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; cursor: pointer; transition: background .15s; }
+.house-top:hover { background: var(--surface2); }
+.house-info { display: flex; align-items: center; gap: 12px; }
+.house-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent-light); display: flex; align-items: center; justify-content: center; }
+.house-name { font-size: 15px; font-weight: 500; }
+.house-addr { font-size: 12px; color: var(--text2); margin-top: 1px; }
+.house-actions { display: flex; align-items: center; gap: 8px; }
+.expand-icon { transition: transform .2s; color: var(--text3); }
+.expand-icon.open { transform: rotate(180deg); }
+.rooms-wrap { display: none; border-top: 1px solid var(--border); }
+.rooms-wrap.open { display: block; }
+.rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; padding: 16px 20px; }
+.room-tile { border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 14px; cursor: pointer; transition: all .15s; position: relative; }
+.room-tile:hover { border-color: #c5bfb8; background: var(--surface2); }
+.room-tile.occupee { border-left: 3px solid var(--accent); }
+.room-tile.libre { border-left: 3px solid #9ca3af; }
+.room-tile.maint { border-left: 3px solid #d97706; }
+.room-tile-num { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+.room-tile-name { font-size: 13.5px; font-weight: 500; margin: 3px 0 6px; }
+.room-tile-type { font-size: 11px; color: var(--accent); font-weight: 500; margin-bottom: 4px; }
+.room-tile-info { font-size: 12px; color: var(--text2); }
+.room-tile-loyer { font-size: 13px; font-weight: 500; margin-top: 6px; font-family: 'DM Mono', monospace; color: var(--accent); }
+.room-add-tile { border: 1px dashed var(--border); border-radius: var(--radius); padding: 13px 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; color: var(--text3); min-height: 90px; transition: all .15s; }
+.room-add-tile:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+.month-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+.month-label { font-size: 16px; font-weight: 500; min-width: 150px; text-align: center; letter-spacing: -0.2px; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 500; align-items: flex-start; justify-content: center; padding: 60px 20px; }
+.overlay.show { display: flex; }
+.modal { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); padding: 24px; width: 100%; max-width: 480px; max-height: 85vh; overflow-y: auto; }
+.modal-title { font-size: 16px; font-weight: 500; margin-bottom: 20px; }
+.form-row { margin-bottom: 14px; }
+.form-label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 5px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
+.form-row input, .form-row select, .form-row textarea { width: 100%; padding: 9px 12px; font-size: 13.5px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font-family: inherit; transition: border-color .15s; }
+.form-row input:focus, .form-row select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.form-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border); align-items: center; }
+.modal-footer-left { margin-right: auto; }
+.section-sep { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin: 18px 0 10px; }
+.loc-name { display: flex; align-items: center; gap: 10px; }
+.loc-info .name { font-size: 14px; font-weight: 500; }
+.loc-info .sub { font-size: 12px; color: var(--text2); }
+.house-section-title { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 500; color: var(--text2); padding: 14px 20px; background: var(--surface2); border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: .05em; }
+.house-section-total { font-family: 'DM Mono', monospace; font-size: 13px; }
+.empty-state { padding: 40px; text-align: center; color: var(--text3); font-size: 13px; }
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--text); color: #fff; padding: 12px 18px; border-radius: var(--radius); font-size: 13px; z-index: 999; opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="sidebar">
+  <div class="sidebar-logo"><div class="logo-name">GestiLoc</div><div class="logo-sub">Gestion locative</div></div>
+  <nav class="nav">
+    <button class="nav-item active" onclick="goTo('dashboard')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+      Tableau de bord
+    </button>
+    <button class="nav-item" onclick="goTo('proprietes')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 7l7-5 7 5v7a1 1 0 01-1 1H2a1 1 0 01-1-1V7z"/><path d="M6 15V10h4v5"/></svg>
+      Propriétés
+    </button>
+    <button class="nav-item" onclick="goTo('locataires')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="6" cy="5" r="3"/><path d="M1 14a5 5 0 0110 0"/><circle cx="13" cy="6" r="2"/><path d="M13 10a3 3 0 012.5 3"/></svg>
+      Locataires
+    </button>
+    <button class="nav-item" onclick="goTo('paiements')">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="4" width="14" height="10" rx="1.5"/><path d="M1 7h14"/><path d="M4 11h2"/><path d="M8 11h2"/></svg>
+      Paiements
+    </button>
+  </nav>
+  <div class="sidebar-bottom" id="sidebar-stats"></div>
+</aside>
+
+<main class="main">
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div><div class="page-title">Tableau de bord</div><div class="page-sub" id="dash-period"></div></div>
+      <button class="btn btn-primary" onclick="openModalPaiement()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>
+        Marquer un paiement
+      </button>
+    </div>
+    <div class="stats-row" id="dash-stats"></div>
+    <div class="card" id="dash-table-wrap">
+      <div class="card-header">
+        <div class="card-title" id="dash-table-title">Situation du mois</div>
+        <div class="month-nav" style="margin:0">
+          <button class="btn btn-sm btn-ghost" onclick="changeMonth(-1)">&#8592;</button>
+          <span class="month-label" id="dash-month-label"></span>
+          <button class="btn btn-sm btn-ghost" onclick="changeMonth(1)">&#8594;</button>
+        </div>
+      </div>
+      <div id="dash-table"></div>
+    </div>
+  </div>
+
+  <!-- PROPRIETES -->
+  <div class="page" id="page-proprietes">
+    <div class="page-header">
+      <div><div class="page-title">Mes propriétés</div><div class="page-sub">Maisons et chambres</div></div>
+      <button class="btn btn-primary" onclick="openModalMaison()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>
+        Ajouter une maison
+      </button>
+    </div>
+    <div class="house-grid" id="house-list"></div>
+  </div>
+
+  <!-- LOCATAIRES -->
+  <div class="page" id="page-locataires">
+    <div class="page-header">
+      <div><div class="page-title">Locataires</div><div class="page-sub" id="loc-sub"></div></div>
+      <button class="btn btn-primary" onclick="openModalLocataire()">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>
+        Nouveau locataire
+      </button>
+    </div>
+    <div class="card" id="loc-table-wrap"></div>
+  </div>
+
+  <!-- PAIEMENTS -->
+  <div class="page" id="page-paiements">
+    <div class="page-header">
+      <div><div class="page-title">Suivi des paiements</div><div class="page-sub" id="pai-sub"></div></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn btn-sm btn-ghost" onclick="changeMonth(-1)">&#8592;</button>
+        <span class="month-label" id="pai-month-label"></span>
+        <button class="btn btn-sm btn-ghost" onclick="changeMonth(1)">&#8594;</button>
+        <button class="btn btn-primary" onclick="openModalPaiement()">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>
+          Enregistrer
+        </button>
+      </div>
+    </div>
+    <div id="pai-content"></div>
+  </div>
+</main>
+</div>
+
+<!-- MODAL MAISON -->
+<div class="overlay" id="ov-maison">
+<div class="modal">
+  <div class="modal-title" id="maison-modal-title">Nouvelle maison</div>
+  <div class="form-row"><label class="form-label">Nom de la maison</label><input id="m-nom" type="text" placeholder="Villa Akpakpa"></div>
+  <div class="form-row"><label class="form-label">Adresse complète</label><input id="m-addr" type="text" placeholder="Rue des Cocotiers, Cotonou"></div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Ville</label><input id="m-ville" type="text" placeholder="Cotonou"></div>
+    <div class="form-row"><label class="form-label">Nb chambres initial</label><input id="m-nb" type="number" min="1" value="4"></div>
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-danger modal-footer-left" id="btn-del-maison" onclick="deleteMaison()" style="display:none">Supprimer</button>
+    <button class="btn" onclick="closeOv('ov-maison')">Annuler</button>
+    <button class="btn btn-primary" onclick="saveMaison()">Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL CHAMBRE -->
+<div class="overlay" id="ov-chambre">
+<div class="modal">
+  <div class="modal-title" id="chambre-modal-title">Chambre</div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Nom / Numéro</label><input id="c-nom" type="text" placeholder="Chambre 1"></div>
+    <div class="form-row"><label class="form-label">Type de chambre</label><select id="c-type"><option value="studio">Studio</option><option value="chambre-salon">Chambre Salon</option><option value="2-chambres-salon">2 Chambres Salon</option><option value="3-chambres-salon">3 Chambres Salon</option></select></div>
+  </div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Surface (m²)</label><input id="c-surface" type="number" placeholder="12"></div>
+    <div class="form-row"><label class="form-label">Loyer (FCFA)</label><input id="c-loyer" type="number" placeholder="30000"></div>
+  </div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Statut</label>
+      <select id="c-statut">
+        <option value="libre">Libre</option>
+        <option value="occupee">Occupée</option>
+        <option value="maint">En maintenance</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-row"><label class="form-label">Description</label><input id="c-desc" type="text" placeholder="Climatisée, WC interne..."></div>
+  <div class="modal-footer">
+    <button class="btn btn-danger modal-footer-left" id="btn-del-chambre" onclick="deleteChambre()" style="display:none">Supprimer</button>
+    <button class="btn" onclick="closeOv('ov-chambre')">Annuler</button>
+    <button class="btn btn-primary" onclick="saveChambre()">Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL LOCATAIRE -->
+<div class="overlay" id="ov-locataire">
+<div class="modal">
+  <div class="modal-title" id="loc-modal-title">Nouveau locataire</div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Prénom</label><input id="l-prenom" type="text" placeholder="Koffi"></div>
+    <div class="form-row"><label class="form-label">Nom</label><input id="l-nom" type="text" placeholder="Adeola"></div>
+  </div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Téléphone</label><input id="l-tel" type="text" placeholder="97 00 00 00"></div>
+    <div class="form-row"><label class="form-label">Pièce d'identité</label><input id="l-cni" type="text" placeholder="N° CNI"></div>
+  </div>
+  <div class="section-sep">Affectation</div>
+  <div class="form-row"><label class="form-label">Maison</label><select id="l-maison" onchange="fillChambres()"></select></div>
+  <div class="form-row"><label class="form-label">Chambre</label><select id="l-chambre" onchange="autofillLoyer()"></select></div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Date d'entrée</label><input id="l-entree" type="date"></div>
+    <div class="form-row"><label class="form-label">Loyer mensuel (FCFA)</label><input id="l-loyer" type="number" placeholder="30000"></div>
+  </div>
+  <div class="form-row"><label class="form-label">Caution versée (FCFA)</label><input id="l-caution" type="number" placeholder="0"></div>
+  <div class="modal-footer">
+    <button class="btn btn-danger modal-footer-left" id="btn-del-loc" onclick="deleteLocataire()" style="display:none">Supprimer</button>
+    <button class="btn" onclick="closeOv('ov-locataire')">Annuler</button>
+    <button class="btn btn-primary" onclick="saveLocataire()">Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL PAIEMENT -->
+<div class="overlay" id="ov-paiement">
+<div class="modal">
+  <div class="modal-title">Enregistrer un paiement</div>
+  <div class="form-row"><label class="form-label">Locataire</label>
+    <select id="p-loc" onchange="autofillMontant()"></select>
+  </div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Mois</label>
+      <select id="p-mois">
+        <option value="1">Janvier</option><option value="2">Février</option><option value="3">Mars</option>
+        <option value="4">Avril</option><option value="5">Mai</option><option value="6">Juin</option>
+        <option value="7">Juillet</option><option value="8">Août</option><option value="9">Septembre</option>
+        <option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option>
+      </select>
+    </div>
+    <div class="form-row"><label class="form-label">Année</label><input id="p-annee" type="number" value="2026"></div>
+  </div>
+  <div class="form-grid2">
+    <div class="form-row"><label class="form-label">Montant reçu (FCFA)</label><input id="p-montant" type="number" placeholder="30000"></div>
+    <div class="form-row"><label class="form-label">Date de réception</label><input id="p-date" type="date"></div>
+  </div>
+  <div class="form-row"><label class="form-label">Note (optionnel)</label><input id="p-note" type="text" placeholder="Paiement partiel, reste dû..."></div>
+  <div class="modal-footer">
+    <button class="btn" onclick="closeOv('ov-paiement')">Annuler</button>
+    <button class="btn btn-primary" onclick="savePaiement()">Enregistrer le paiement</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+var today = new Date().toISOString().split("T")[0];
+var viewMois = new Date().getMonth() + 1;
+var viewAnnee = new Date().getFullYear();
+var editMaisonId = null, editChambreHId = null, editChambreCId = null, editLocId = null;
+
+var maisons = [];
+var locataires = [];
+var contrats = [];
+var paiements = [];
+
+if (!window.api) { document.body.innerHTML = '<h1 style="padding:2rem;color:red">API non disponible</h1>'; }
+
+function fmtNum(n){ return (n||0).toLocaleString("fr-FR"); }
+function fmtDate(d){ return d ? d.split("-").reverse().join("/") : "—"; }
+function initials(l){ return ((l.prenom||" ")[0] + (l.nom||" ")[0]).toUpperCase(); }
+function fullName(l){ return l.prenom + " " + l.nom; }
+function showToast(msg){ var t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); }, 2400); }
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function moisKey(a,m){ return a + '-' + pad(m); }
+
+function getMaison(id){ return maisons.find(function(m){ return m.id === id; }); }
+function getChambre(mId,cId){ var m = getMaison(mId); return m ? m.chambres.find(function(c){ return c.id === cId; }) : null; }
+function getChambreById(cId){ for (var i=0;i<maisons.length;i++){ var c=maisons[i].chambres.find(function(x){return x.id===cId;}); if(c) return c; } return null; }
+function getLoc(id){ return locataires.find(function(l){ return l.id === id; }); }
+function getPaiByContrat(cId,mois,annee){ return paiements.find(function(p){ return p.contrat_id === cId && p.mois === mois && p.annee === annee; }); }
+
+async function loadAll(){
+  try {
+    maisons = await window.api.getMaisons();
+    locataires = await window.api.getLocataires();
+    contrats = await window.api.getContrats();
+    paiements = await window.api.getPaiements();
+  } catch(e){ console.error(e); }
+}
+
+// NAVIGATION
+async function goTo(p){
+  await loadAll();
+  document.querySelectorAll(".page").forEach(function(el){ el.classList.remove("active"); });
+  document.querySelectorAll(".nav-item").forEach(function(el){ el.classList.remove("active"); });
+  document.getElementById("page-"+p).classList.add("active");
+  var navMap = {dashboard:0, proprietes:1, locataires:2, paiements:3};
+  var navs = document.querySelectorAll(".nav-item");
+  if (navMap[p] != null && navs[navMap[p]]) navs[navMap[p]].classList.add("active");
+  if (p === "dashboard") renderDashboard();
+  if (p === "proprietes") renderProprietes();
+  if (p === "locataires") renderLocataires();
+  if (p === "paiements") renderPaiements();
+  renderSidebar();
+}
+
+// SIDEBAR
+async function renderSidebar(){
+  try {
+    var stats = await window.api.getStats();
+    document.getElementById("sidebar-stats").innerHTML =
+      '<div class="sidebar-stat"><div class="s-label">Locataires</div><div class="s-val">' + (stats.totalLocataires||0) + '</div></div>' +
+      '<div class="sidebar-stat"><div class="s-label">Reçu ' + MOIS[viewMois-1] + '</div><div class="s-val">' + fmtNum(stats.totalPaiementsTous||0) + '</div></div>';
+  } catch(e) { console.error(e); }
+}
+
+// DASHBOARD
+function renderDashboard(){
+  document.getElementById("dash-period").textContent = MOIS[viewMois-1] + " " + viewAnnee;
+  document.getElementById("dash-month-label").textContent = MOIS[viewMois-1] + " " + viewAnnee;
+  var activeCtrs = contrats.filter(function(c){ return c.statut === 'actif'; });
+  var totalDu = activeCtrs.reduce(function(s, c){ var ch = getChambreById(c.appartement_id); return s + (ch ? ch.loyer_mensuel : 0); }, 0);
+  var payes = activeCtrs.filter(function(c){ var p = getPaiByContrat(c.id, viewMois, viewAnnee); return p && p.statut === 'paye'; });
+  var recu = payes.reduce(function(s, c){ var p = getPaiByContrat(c.id, viewMois, viewAnnee); return s + (p ? p.montant : 0); }, 0);
+  var impayes = activeCtrs.length - payes.length;
+  var taux = activeCtrs.length ? Math.round(payes.length / activeCtrs.length * 100) : 0;
+  document.getElementById("dash-stats").innerHTML =
+    '<div class="stat-card"><div class="stat-label">Contrats actifs</div><div class="stat-val">' + activeCtrs.length + '</div><div class="stat-sub">chambres occupées</div></div>' +
+    '<div class="stat-card"><div class="stat-label">Ont payé ce mois</div><div class="stat-val">' + payes.length + '/' + activeCtrs.length + '</div><div class="stat-bar"><div class="stat-bar-fill" style="width:' + taux + '%"></div></div></div>' +
+    '<div class="stat-card"><div class="stat-label">Montant reçu</div><div class="stat-val" style="font-size:18px">' + fmtNum(recu) + '</div><div class="stat-sub">FCFA sur ' + fmtNum(totalDu) + ' attendus</div></div>' +
+    '<div class="stat-card"><div class="stat-label">Impayés</div><div class="stat-val" style="color:' + (impayes > 0 ? "var(--danger)" : "var(--success)") + '">' + impayes + '</div><div class="stat-sub">locataire(s)</div></div>';
+  if (!activeCtrs.length) { document.getElementById("dash-table").innerHTML = '<div class="empty-state">Aucun contrat actif.<br>Ajoutez des locataires et des contrats.</div>'; return; }
+  var html = '<table><thead><tr><th>Locataire</th><th>Maison</th><th>Chambre</th><th>Loyer</th><th>Statut ' + MOIS[viewMois-1] + '</th><th>Reçu le</th><th></th></tr></thead><tbody>';
+  html += activeCtrs.map(function(c){
+    var ch = getChambreById(c.appartement_id);
+    var m = ch ? getMaison(ch.maison_id) : null;
+    var loc = getLoc(c.locataire_id);
+    var p = getPaiByContrat(c.id, viewMois, viewAnnee);
+    var paid = !!(p && p.statut === 'paye');
+    var loyer = ch ? ch.loyer_mensuel : 0;
+    var diff = p ? p.montant - loyer : 0;
+    var badge = paid
+      ? (diff >= 0
+        ? '<span class="badge badge-ok"><span class="dot dot-ok"></span>Payé' + (diff > 0 ? ' +' + fmtNum(diff) : '') + '</span>'
+        : '<span class="badge badge-warn"><span class="dot dot-warn"></span>Partiel (' + fmtNum(Math.abs(diff)) + ' restant)</span>')
+      : '<span class="badge badge-err"><span class="dot dot-err"></span>Non payé</span>';
+    return '<tr>' +
+      '<td><div class="loc-name"><div class="avatar">' + (loc ? initials(loc) : "?") + '</div><div class="loc-info"><div class="name">' + (loc ? fullName(loc) : "—") + '</div><div class="sub">' + (loc ? loc.telephone : "") + '</div></div></div></td>' +
+      '<td style="font-size:13px">' + (m ? m.nom : "—") + '</td>' +
+      '<td style="font-size:13px">' + (ch ? ch.nom : "—") + '</td>' +
+      '<td style="font-family:\'DM Mono\',monospace;font-size:13px">' + fmtNum(loyer) + ' FCFA</td>' +
+      '<td>' + badge + '</td>' +
+      '<td style="font-size:12px;color:var(--text2)">' + (p ? fmtDate(p.date_paiement) : "—") + '</td>' +
+      '<td style="text-align:right">' + (paid
+        ? '<button class="btn btn-sm btn-danger" onclick="annulerPaiement(' + c.id + ',' + viewMois + ',' + viewAnnee + ')">Annuler</button>'
+        : '<button class="btn btn-sm btn-success" onclick="viteMarquer(' + c.id + ')">&#10003; Marquer payé</button>') +
+      '</td></tr>';
+  }).join("");
+  html += '</tbody></table>';
+  document.getElementById("dash-table").innerHTML = html;
+}
+
+// PROPRIETES
+function renderProprietes(){
+  var el = document.getElementById("house-list");
+  if (!maisons.length) { el.innerHTML = '<div class="empty-state" style="text-align:center;padding:40px;color:var(--text3)">Aucune maison. Cliquez sur "Ajouter une maison".</div>'; return; }
+  el.innerHTML = "";
+  maisons.forEach(function(m, mi){
+    var occ = m.chambres.filter(function(c){ return c.statut === "occupee"; }).length;
+    var div = document.createElement("div");
+    div.className = "house-card";
+    div.innerHTML =
+      '<div class="house-top" onclick="toggleHouse(' + mi + ')">' +
+        '<div class="house-info">' +
+          '<div class="house-icon">' +
+            '<svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="1.4"><path d="M1 7l7-5 7 5v7a1 1 0 01-1 1H2a1 1 0 01-1-1V7z"/><path d="M6 15V10h4v5"/></svg>' +
+          '</div>' +
+          '<div><div class="house-name">' + m.nom + '</div><div class="house-addr">' + (m.adresse||"") + '</div></div>' +
+        '</div>' +
+        '<div class="house-actions" onclick="event.stopPropagation()">' +
+          '<span class="badge ' + (occ === m.chambres.length ? "badge-ok" : occ === 0 ? "badge-neutral" : "badge-warn") + '">' + occ + '/' + m.chambres.length + ' occupées</span>' +
+          '<button class="btn btn-sm" onclick="openModalMaison(' + m.id + ')">Modifier</button>' +
+          '<button class="btn btn-sm" style="padding:5px 8px" onclick="toggleHouse(' + mi + ')">' +
+            '<svg class="expand-icon ' + (m.open ? "open" : "") + '" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5l5 5 5-5"/></svg>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rooms-wrap ' + (m.open ? "open" : "") + '">' +
+        '<div class="rooms-grid">' +
+          m.chambres.map(function(c){
+            var ctr = contrats.find(function(x){ return x.appartement_id === c.id && x.statut === 'actif'; });
+            var loc = ctr ? getLoc(ctr.locataire_id) : null;
+            var typeLabel = c.type === 'studio' ? 'Studio' : c.type === 'chambre-salon' ? 'Chambre Salon' : c.type === '2-chambres-salon' ? '2 Chambres Salon' : c.type === '3-chambres-salon' ? '3 Chambres Salon' : '';
+            return '<div class="room-tile ' + c.statut + '" onclick="openModalChambre(' + m.id + ',' + c.id + ')">' +
+              '<div class="room-tile-num">Chambre</div>' +
+              '<div class="room-tile-name">' + c.nom + '</div>' +
+              '<div class="room-tile-type">' + typeLabel + '</div>' +
+              '<div class="room-tile-info">' +
+                '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + (c.statut==="occupee"?"#16a34a":c.statut==="maint"?"#d97706":"#9ca3af") + ';margin-right:4px"></span>' +
+                (c.statut==="occupee"?"Occupée":c.statut==="maint"?"Maintenance":"Libre") +
+              '</div>' +
+              (loc ? '<div class="room-tile-info" style="margin-top:3px;color:var(--accent-text);font-size:11.5px">&#128100; ' + fullName(loc) + '</div>' : "") +
+              (c.surface ? '<div class="room-tile-info" style="margin-top:2px">' + c.surface + ' m²</div>' : "") +
+              '<div class="room-tile-loyer">' + fmtNum(c.loyer_mensuel) + ' FCFA/mois</div>' +
+              (c.description ? '<div class="room-tile-info" style="margin-top:5px;font-size:11px;color:var(--text3)">' + c.description + '</div>' : "") +
+            '</div>';
+          }).join("") +
+          '<div class="room-add-tile" onclick="openModalChambreNew(' + m.id + ')">' +
+            '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 1v12M1 7h12"/></svg>' +
+            'Ajouter une chambre' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    el.appendChild(div);
+  });
+}
+
+function toggleHouse(i){ maisons[i].open = !maisons[i].open; renderProprietes(); }
+
+// LOCATAIRES
+function renderLocataires(){
+  document.getElementById("loc-sub").textContent = locataires.length + " locataire(s)";
+  var wrap = document.getElementById("loc-table-wrap");
+  if (!locataires.length) { wrap.innerHTML = '<div class="empty-state">Aucun locataire. Cliquez sur "Nouveau locataire".</div>'; return; }
+  var html = '<table><thead><tr><th>Locataire</th><th>Contact</th><th>Maison</th><th>Chambre</th><th>Loyer</th><th>Caution</th><th>Entrée</th><th></th></tr></thead><tbody>';
+  html += locataires.map(function(l){
+    var ctr = contrats.find(function(c){ return c.locataire_id === l.id && c.statut === 'actif'; });
+    var ch = ctr ? getChambreById(ctr.appartement_id) : null;
+    var m = ch ? getMaison(ch.maison_id) : null;
+    var typeLabel = ch && ch.type ? ch.type.replace(/-/g,' ') : '';
+    return '<tr>' +
+      '<td><div class="loc-name"><div class="avatar avatar-lg">' + initials(l) + '</div><div class="loc-info"><div class="name">' + fullName(l) + '</div><div class="sub">CNI: ' + (l.cni||"—") + '</div></div></div></td>' +
+      '<td style="font-size:13px">' + (l.telephone||"—") + '</td>' +
+      '<td style="font-size:13px">' + (m ? m.nom : '—') + '</td>' +
+      '<td>' +
+        '<div style="font-size:13px">' + (ch ? ch.nom : '—') + '</div>' +
+        '<div style="font-size:11px;color:var(--accent)">' + typeLabel + '</div>' +
+      '</td>' +
+      '<td style="font-family:\'DM Mono\',monospace;font-size:13px">' + (ctr ? fmtNum(ctr.loyer_mensuel||0) + ' FCFA' : '—') + '</td>' +
+      '<td style="font-size:13px;color:var(--text2)">' + (ctr ? fmtNum(ctr.caution||0) + ' FCFA' : '—') + '</td>' +
+      '<td style="font-size:13px">' + fmtDate(ctr ? ctr.date_debut : '') + '</td>' +
+      '<td><button class="btn btn-sm" onclick="openModalLocataire(' + l.id + ')">Modifier</button></td>' +
+    '</tr>';
+  }).join("");
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+// PAIEMENTS
+function renderPaiements(){
+  document.getElementById("pai-month-label").textContent = MOIS[viewMois-1] + " " + viewAnnee;
+  var mk = moisKey(viewAnnee, viewMois);
+  var totalRecu = paiements.filter(function(p){ return p.mois === viewMois && p.annee === viewAnnee && p.statut === 'paye'; }).reduce(function(s,p){ return s + p.montant; }, 0);
+  var active = contrats.filter(function(c){ return c.statut === 'actif'; });
+  var totalDu = active.reduce(function(s, c){ var ch = getChambreById(c.appartement_id); return s + (ch ? ch.loyer_mensuel : 0); }, 0);
+  document.getElementById("pai-sub").textContent = 'Reçu ce mois : ' + fmtNum(totalRecu) + ' FCFA sur ' + fmtNum(totalDu) + ' attendus';
+  var cont = document.getElementById("pai-content");
+  if (!active.length) { cont.innerHTML = '<div class="empty-state">Aucun contrat actif.</div>'; return; }
+  var html = '';
+  maisons.forEach(function(m){
+    var mCtrs = active.filter(function(c){ var ch = getChambreById(c.appartement_id); return ch && ch.maison_id === m.id; });
+    if (!mCtrs.length) return;
+    var mRecu = mCtrs.reduce(function(s, c){ var p = getPaiByContrat(c.id, viewMois, viewAnnee); return s + (p ? p.montant : 0); }, 0);
+    var mDu = mCtrs.reduce(function(s, c){ var ch = getChambreById(c.appartement_id); return s + (ch ? ch.loyer_mensuel : 0); }, 0);
+    html += '<div class="card">' +
+      '<div class="house-section-title">' +
+        '<span>' + m.nom + ' <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--text3)">· ' + (m.adresse||"") + '</span></span>' +
+        '<span class="house-section-total" style="color:' + (mRecu >= mDu ? "var(--success)" : "var(--danger)") + '">' + fmtNum(mRecu) + ' / ' + fmtNum(mDu) + ' FCFA</span>' +
+      '</div>' +
+      '<table>' +
+      '<thead><tr><th>Locataire</th><th>Chambre</th><th>Loyer attendu</th><th>Montant reçu</th><th>Date</th><th>Note</th><th>Statut</th><th></th></tr></thead>' +
+      '<tbody>';
+    html += mCtrs.map(function(c){
+      var loc = getLoc(c.locataire_id);
+      var ch = getChambreById(c.appartement_id);
+      var p = getPaiByContrat(c.id, viewMois, viewAnnee);
+      var loyer = ch ? ch.loyer_mensuel : 0;
+      var diff = p ? p.montant - loyer : null;
+      var badge = p
+        ? (diff >= 0
+          ? '<span class="badge badge-ok"><span class="dot dot-ok"></span>Payé</span>'
+          : '<span class="badge badge-warn"><span class="dot dot-warn"></span>Partiel</span>')
+        : '<span class="badge badge-err"><span class="dot dot-err"></span>Non payé</span>';
+      return '<tr>' +
+        '<td><div class="loc-name"><div class="avatar">' + (loc ? initials(loc) : "?") + '</div><div class="loc-info"><div class="name">' + (loc ? fullName(loc) : "—") + '</div><div class="sub">' + (loc ? loc.telephone : "") + '</div></div></div></td>' +
+        '<td style="font-size:12.5px">' + (ch ? ch.nom : "—") + '</td>' +
+        '<td style="font-family:\'DM Mono\',monospace;font-size:13px">' + fmtNum(loyer) + '</td>' +
+        '<td style="font-family:\'DM Mono\',monospace;font-size:13px;font-weight:500">' + (p ? fmtNum(p.montant) : "—") + '</td>' +
+        '<td style="font-size:12px;color:var(--text2)">' + (p ? fmtDate(p.date_paiement) : "—") + '</td>' +
+        '<td style="font-size:12px;color:var(--text2);max-width:120px">' + (p && p.note ? p.note : "—") + '</td>' +
+        '<td>' + badge + '</td>' +
+        '<td style="text-align:right">' + (p
+          ? '<button class="btn btn-sm btn-danger" onclick="annulerPaiement(' + c.id + ',' + viewMois + ',' + viewAnnee + ')">Annuler</button>'
+          : '<button class="btn btn-sm btn-success" onclick="viteMarquer(' + c.id + ')">&#10003; Payé</button>') +
+        '</td></tr>';
+    }).join("");
+    html += '</tbody></table></div>';
+  });
+  cont.innerHTML = html || '<div class="empty-state">Aucun paiement ce mois.</div>';
+}
+
+// ACTIONS PAIEMENT
+async function viteMarquer(contratId){
+  try {
+    var c = contrats.find(function(x){ return x.id === contratId; });
+    if (!c) return;
+    var ch = getChambreById(c.appartement_id);
+    var montant = ch ? ch.loyer_mensuel : 0;
+    var existing = getPaiByContrat(contratId, viewMois, viewAnnee);
+    if (existing) {
+      await window.api.updatePaiement(existing.id, { contrat_id: contratId, mois: viewMois, annee: viewAnnee, montant: montant, date_paiement: today, note: existing.note||'', statut: 'paye' });
+    } else {
+      await window.api.addPaiement({ contrat_id: contratId, mois: viewMois, annee: viewAnnee, montant: montant, date_paiement: today, note: '', statut: 'paye' });
+    }
+    showToast("Paiement marqué payé ✓");
+    refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+async function annulerPaiement(contratId, mois, annee){
+  if (!confirm("Annuler ce paiement ?")) return;
+  try {
+    var p = getPaiByContrat(contratId, mois, annee);
+    if (p) await window.api.deletePaiement(p.id);
+    showToast("Paiement annulé"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+function changeMonth(d){
+  viewMois += d;
+  if (viewMois > 12) { viewMois = 1; viewAnnee++; }
+  if (viewMois < 1) { viewMois = 12; viewAnnee--; }
+  refreshAll();
+}
+
+async function refreshAll(){
+  await loadAll();
+  var active = document.querySelector(".page.active");
+  if (active.id === "page-dashboard") renderDashboard();
+  if (active.id === "page-paiements") renderPaiements();
+  renderSidebar();
+}
+
+// MODAL MAISON
+async function openModalMaison(id){
+  await loadAll();
+  editMaisonId = id || null;
+  document.getElementById("maison-modal-title").textContent = id ? "Modifier la maison" : "Nouvelle maison";
+  document.getElementById("btn-del-maison").style.display = id ? "inline-flex" : "none";
+  if (id) { var m = getMaison(id); document.getElementById("m-nom").value = m.nom||""; document.getElementById("m-addr").value = m.adresse||""; document.getElementById("m-ville").value = m.ville||""; document.getElementById("m-nb").value = m.chambres.length; }
+  else { document.getElementById("m-nom").value = ""; document.getElementById("m-addr").value = ""; document.getElementById("m-ville").value = ""; document.getElementById("m-nb").value = 4; }
+  openOv("ov-maison");
+}
+
+async function saveMaison(){
+  var nom = document.getElementById("m-nom").value.trim(); if (!nom) return;
+  var addr = document.getElementById("m-addr").value.trim();
+  var ville = document.getElementById("m-ville").value.trim();
+  var nb = parseInt(document.getElementById("m-nb").value) || 1;
+  try {
+    if (editMaisonId) {
+      var m = getMaison(editMaisonId);
+      await window.api.updateMaison(editMaisonId, { nom: nom, adresse: addr, ville: ville });
+      while (m.chambres.length < nb) {
+        await window.api.addAppartement({ maison_id: editMaisonId, nom: "Chambre " + (m.chambres.length+1), type: 'studio', surface: 0, loyer_mensuel: 0, statut: 'libre', description: '' });
+      }
+    } else {
+      var r = await window.api.addMaison({ nom: nom, adresse: addr, ville: ville });
+      for (var i = 1; i <= nb; i++) {
+        await window.api.addAppartement({ maison_id: r.id, nom: "Chambre " + i, type: 'studio', surface: 0, loyer_mensuel: 0, statut: 'libre', description: '' });
+      }
+    }
+    closeOv("ov-maison"); showToast("Maison enregistrée ✓"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+async function deleteMaison(){
+  if (!confirm("Supprimer cette maison et toutes ses chambres ?")) return;
+  try { await window.api.deleteMaison(editMaisonId); closeOv("ov-maison"); showToast("Maison supprimée"); refreshAll(); }
+  catch (e) { alert('Erreur: ' + e.message); }
+}
+
+// MODAL CHAMBRE
+async function openModalChambre(mId, cId){
+  await loadAll();
+  editChambreHId = mId; editChambreCId = cId;
+  var c = getChambre(mId, cId);
+  document.getElementById("chambre-modal-title").textContent = c.nom;
+  document.getElementById("btn-del-chambre").style.display = "inline-flex";
+  document.getElementById("c-nom").value = c.nom;
+  document.getElementById("c-type").value = c.type || 'studio';
+  document.getElementById("c-surface").value = c.surface || "";
+  document.getElementById("c-loyer").value = c.loyer_mensuel || "";
+  document.getElementById("c-statut").value = c.statut;
+  document.getElementById("c-desc").value = c.description || "";
+  openOv("ov-chambre");
+}
+
+async function openModalChambreNew(mId){
+  editChambreHId = mId; editChambreCId = null;
+  document.getElementById("chambre-modal-title").textContent = "Nouvelle chambre";
+  document.getElementById("btn-del-chambre").style.display = "none";
+  ["c-nom","c-surface","c-loyer","c-desc"].forEach(function(i){ document.getElementById(i).value = ""; });
+  document.getElementById("c-type").value = 'studio';
+  document.getElementById("c-statut").value = 'libre';
+  openOv("ov-chambre");
+}
+
+async function saveChambre(){
+  var nom = document.getElementById("c-nom").value.trim(); if (!nom) return;
+  var data = { maison_id: editChambreHId, nom: nom, type: document.getElementById("c-type").value, surface: parseInt(document.getElementById("c-surface").value)||0, loyer_mensuel: parseInt(document.getElementById("c-loyer").value)||0, statut: document.getElementById("c-statut").value, description: document.getElementById("c-desc").value.trim() };
+  try {
+    if (editChambreCId) { await window.api.updateAppartement(editChambreCId, data); }
+    else { await window.api.addAppartement(data); }
+    closeOv("ov-chambre"); showToast("Chambre enregistrée ✓"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+async function deleteChambre(){
+  if (!confirm("Supprimer cette chambre ?")) return;
+  try { await window.api.deleteAppartement(editChambreCId); closeOv("ov-chambre"); showToast("Chambre supprimée"); refreshAll(); }
+  catch (e) { alert('Erreur: ' + e.message); }
+}
+
+// MODAL LOCATAIRE
+async function openModalLocataire(id){
+  await loadAll();
+  editLocId = id || null;
+  document.getElementById("loc-modal-title").textContent = id ? "Modifier le locataire" : "Nouveau locataire";
+  document.getElementById("btn-del-loc").style.display = id ? "inline-flex" : "none";
+  fillMaisonSelect();
+  if (id) {
+    var l = getLoc(id);
+    var ctr = contrats.find(function(c){ return c.locataire_id === id && c.statut === 'actif'; });
+    var selM = ctr ? (getChambreById(ctr.appartement_id)||{}).maison_id : null;
+    var selC = ctr ? ctr.appartement_id : null;
+    fillMaisonSelect(selM, selC);
+    document.getElementById("l-prenom").value = l.prenom || "";
+    document.getElementById("l-nom").value = l.nom || "";
+    document.getElementById("l-tel").value = l.telephone || "";
+    document.getElementById("l-cni").value = l.cni || "";
+    document.getElementById("l-entree").value = ctr ? ctr.date_debut : today;
+    document.getElementById("l-loyer").value = ctr ? (ctr.loyer_mensuel || (getChambreById(ctr.appartement_id)||{}).loyer_mensuel || 0) : "";
+    document.getElementById("l-caution").value = ctr ? ctr.caution : "";
+  } else {
+    ["l-prenom","l-nom","l-tel","l-cni","l-loyer","l-caution"].forEach(function(i){ document.getElementById(i).value = ""; });
+    document.getElementById("l-entree").value = today;
+    fillMaisonSelect();
+  }
+  openOv("ov-locataire");
+}
+
+function fillMaisonSelect(selM, selC){
+  var ms = document.getElementById("l-maison");
+  ms.innerHTML = maisons.map(function(m){ return '<option value="' + m.id + '" ' + (m.id === selM ? "selected" : "") + '>' + m.nom + '</option>'; }).join("");
+  if (!maisons.length) { ms.innerHTML = '<option>Aucune maison</option>'; return; }
+  fillChambres(selC);
+}
+
+function fillChambres(selC){
+  var mId = parseInt(document.getElementById("l-maison").value);
+  var m = getMaison(mId); if (!m) return;
+  var cs = document.getElementById("l-chambre");
+  cs.innerHTML = m.chambres.map(function(c){ return '<option value="' + c.id + '" ' + (c.id === selC ? "selected" : "") + '>' + c.nom + ' — ' + fmtNum(c.loyer_mensuel) + ' FCFA</option>'; }).join("");
+  autofillLoyer();
+}
+
+function autofillLoyer(){
+  var mId = parseInt(document.getElementById("l-maison").value);
+  var cId = parseInt(document.getElementById("l-chambre").value);
+  var c = getChambre(mId, cId);
+  if (c && c.loyer_mensuel) document.getElementById("l-loyer").value = c.loyer_mensuel;
+}
+
+async function saveLocataire(){
+  var prenom = document.getElementById("l-prenom").value.trim();
+  var nom = document.getElementById("l-nom").value.trim();
+  if (!prenom && !nom) return;
+  var maisonId = parseInt(document.getElementById("l-maison").value);
+  var chambreId = parseInt(document.getElementById("l-chambre").value);
+  var locData = { prenom: prenom, nom: nom, telephone: document.getElementById("l-tel").value.trim(), email: '', cni: document.getElementById("l-cni").value.trim() };
+  try {
+    var locId;
+    if (editLocId) { await window.api.updateLocataire(editLocId, locData); locId = editLocId; }
+    else { var r = await window.api.addLocataire(locData); locId = r.id; }
+    var ctrData = { appartement_id: chambreId, locataire_id: locId, date_debut: document.getElementById("l-entree").value, date_fin: null, caution: parseInt(document.getElementById("l-caution").value)||0, statut: 'actif' };
+    var existing = contrats.find(function(c){ return c.locataire_id === locId && c.statut === 'actif'; });
+    if (existing) { await window.api.updateContrat(existing.id, ctrData); }
+    else { await window.api.addContrat(ctrData); }
+    closeOv("ov-locataire"); showToast("Locataire enregistré ✓"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+async function deleteLocataire(){
+  if (!confirm("Supprimer ce locataire ?")) return;
+  try {
+    var l = getLoc(editLocId);
+    if (l) {
+      var ctr = contrats.find(function(c){ return c.locataire_id === editLocId && c.statut === 'actif'; });
+      if (ctr) {
+        var ch = getChambreById(ctr.appartement_id);
+        if (ch) { await window.api.updateAppartement(ch.id, { maison_id: ch.maison_id, nom: ch.nom, type: ch.type, surface: ch.surface, loyer_mensuel: ch.loyer_mensuel, statut: 'libre', description: ch.description }); }
+      }
+    }
+    await window.api.deleteLocataire(editLocId);
+    closeOv("ov-locataire"); showToast("Locataire supprimé"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+// MODAL PAIEMENT
+async function openModalPaiement(){
+  await loadAll();
+  document.getElementById("p-mois").value = viewMois;
+  document.getElementById("p-annee").value = viewAnnee;
+  document.getElementById("p-note").value = "";
+  document.getElementById("p-date").value = today;
+  var ls = document.getElementById("p-loc");
+  var active = contrats.filter(function(c){ return c.statut === 'actif'; });
+  ls.innerHTML = active.map(function(c){
+    var loc = getLoc(c.locataire_id);
+    return '<option value="' + c.id + '">' + (loc ? fullName(loc) : "—") + ' — ' + (c.loyer_mensuel ? fmtNum(c.loyer_mensuel) + ' FCFA' : '') + '</option>';
+  }).join("");
+  autofillMontant();
+  openOv("ov-paiement");
+}
+
+function autofillMontant(){
+  var cId = parseInt(document.getElementById("p-loc").value);
+  var c = contrats.find(function(x){ return x.id === cId; });
+  if (c) {
+    var ch = getChambreById(c.appartement_id);
+    document.getElementById("p-montant").value = ch ? ch.loyer_mensuel : 0;
+  }
+}
+
+async function savePaiement(){
+  var contratId = parseInt(document.getElementById("p-loc").value);
+  var mois = parseInt(document.getElementById("p-mois").value);
+  var annee = parseInt(document.getElementById("p-annee").value);
+  var montant = parseInt(document.getElementById("p-montant").value) || 0;
+  var date = document.getElementById("p-date").value;
+  var note = document.getElementById("p-note").value.trim();
+  try {
+    var existing = getPaiByContrat(contratId, mois, annee);
+    if (existing) {
+      await window.api.updatePaiement(existing.id, { contrat_id: contratId, mois: mois, annee: annee, montant: montant, date_paiement: date, note: note, statut: 'paye' });
+    } else {
+      await window.api.addPaiement({ contrat_id: contratId, mois: mois, annee: annee, montant: montant, date_paiement: date, note: note, statut: 'paye' });
+    }
+    closeOv("ov-paiement"); showToast("Paiement enregistré ✓"); refreshAll();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+// OVERLAYS
+function openOv(id){ document.getElementById(id).classList.add("show"); }
+function closeOv(id){ document.getElementById(id).classList.remove("show"); }
+document.querySelectorAll(".overlay").forEach(function(el){
+  el.addEventListener("click", function(e){ if (e.target === this) closeOv(this.id); });
+});
+
+// INIT
+goTo('dashboard');
+</script>
+</body>
+</html>
